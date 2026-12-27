@@ -117,6 +117,87 @@ dsh_models({})
 - **llm-pi-ai 自定义供应商**（opencode-go-extra、commandcode-goat、openscale-ai 等）：不带信用倍率信息，模型 ID/名称中明确包含 `free`/`:free` 的会标记为免费；
 - 未提供倍率的模型显示为 `—`，不会被视为免费模型。
 
+## 把 ZCode 作为主 Agent 派活（自动调用插件）
+
+本插件的设计架构是：**ZCode 里的主 Agent 负责理解需求、拆解和验收；`deepseek-harness-acp` 插件负责把任务通过 ACP 派给本机 DeepSeek Harness 执行。** 不需要额外写调度程序，主 Agent 会根据技能说明自动调用插件的 MCP 工具。
+
+### 准备
+
+1. 插件已安装并启用（从 GitHub 市场安装的插件 ID 为 `deepseek-harness-acp@deepseek-harness-acp-market`）。
+2. **新建一个任务/会话**：如果会话是在插件安装/更新前启动的，工具清单可能尚未刷新；新会话里主 Agent 才会完整加载 `deepseek-harness-acp` 技能和 `dsh_run` 等工具。
+3. 在设置面板里确认配置。例如开启「自动选择免费模型」并添加候选 `deepseek-v4.1-flash` 后，主 Agent 调用 `dsh_run`（不传 `provider` / `model`）时会自动选当前免费的 `deepseek-v4.1-flash`；遇到限流或失败会自动切换，并把原因放进返回的 `warnings` / `autoFree`。
+
+### 最简派活方式
+
+在新会话里直接说：
+
+> 用 deepseek-harness-acp 插件，让 DeepSeek Harness 在当前仓库里做一次只读代码审查：先列出主要风险，再给出改进建议，不要修改文件。完成后把 DSH 的结论、工具调用摘要和 warnings 汇总给我。
+
+主 Agent 内部会自动完成：
+
+```text
+理解需求
+  → 调用 dsh_run({ task: "...", cwd: "当前项目目录" })
+  → DSH 在独立会话中执行，返回 { sessionId, text, toolCalls, usage, warnings, autoFree }
+  → 主 Agent 把结果整理给用户
+```
+
+如果先想查看当前有哪些模型、倍率和免费模型，主 Agent 可先调用 `dsh_models`；想查看插件与 ACP 子进程状态可调用 `dsh_status`。
+
+### 常用派活模板
+
+**1. 多轮任务（自动用 `sessionId` 续接）**
+
+> 让 DSH 先分析这个需求的实现方案，等我确认后，再让它按方案改代码并自己跑测试；每一步都要把结果告诉我。
+
+主 Agent 第一轮 `dsh_run` 拿到 `sessionId`，后续调用 `dsh_run({ task: "...", sessionId: "..." })` 继续同一个 DSH 会话，上下文会保留。
+
+**2. 指定某个供应商或模型**
+
+> 让 DeepSeek Harness 用 `trae` 的 `deepseek-v4.1-flash` 回答：这个报错的根因是什么？
+
+主 Agent 会调用：
+
+```jsonc
+dsh_run({
+  "task": "...",
+  "provider": "trae",
+  "model": "deepseek-v4.1-flash"
+})
+```
+
+显式指定 `provider` / `model` 会优先于自动免费模型；当前插件会给出一条说明性 warning。若只希望按设置自动选择免费模型，不要在 `dsh_run` 中传 `provider` / `model`。
+
+**3. 多模型并行对比**
+
+> 分别让 DSH 用 `trae/deepseek-v4.1-flash` 和 `workbuddy-global/deepseek-v4.1-flash` 独立回答同一个问题，然后对比两者差异，不要共享上下文。
+
+主 Agent 会分别调用两次 `dsh_run`（不传同一个 `sessionId`），得到两个独立结果后做对比。
+
+**4. 让 DSH 实际操作代码（注意写入冲突）**
+
+> 让 DeepSeek Harness 在当前项目里实现 XXX 功能并运行相关测试；完成后把改动文件、测试结果和遗留问题汇总给我，不要提交 git。
+
+`dsh_run` 的默认工作目录是当前 ZCode 项目目录，DSH 使用自己的权限/沙箱（默认 `workspace-write`，可在设置面板调整）。**避免主 Agent 和 DSH 同时修改同一批文件**——推荐让 DSH 先完成改动，主 Agent 再检查 `git diff`、运行验收并汇报。
+
+### 让主 Agent 更“自动”地派活
+
+ZCode 主 Agent 会根据技能描述判断何时调用。如果希望不必每次提醒，可在项目级或用户级 `AGENTS.md` 中加入类似路由规则：
+
+```markdown
+## DeepSeek Harness 派活规则
+- 当用户要求“让另一个模型/DeepSeek Harness 做”、需要多模型对比、批量分析、代码审查或独立实现验证时，
+  调用 `deepseek-harness-acp` 技能中的 `dsh_run` 工具派给本机 DSH。
+- 未明确指定模型时不要传 provider/model，让插件按设置里的自动免费模型选择；
+  需要指定时才传。
+- 必须把 DSH 返回的 `warnings`、自动切换记录、`sessionId` 和工具调用摘要汇报给用户。
+- 技术任务优先给 DSH 明确的验收条件；实现类任务让 DSH 先完成改动，再由主 Agent 验收。
+```
+
+### 一句话总结
+
+新会话里用自然语言让 ZCode 主 Agent「调用 `deepseek-harness-acp` / 让 DeepSeek Harness 做……」即可；主 Agent 会自动通过 `dsh_run` 派活、用 `sessionId` 做多轮续接、用 `dsh_models` 查实时模型和倍率。若设置里开启了自动免费模型并配置了优先候选 `deepseek-v4.1-flash`，直接派活就会自动选中当前免费的 `workbuddy-global/deepseek-v4.1-flash`（免费）执行。
+
 ## 第三方连接器 / 供应商的加载方式
 
 DeepSeek Harness 桌面端把第三方接入插件配置在用户本机：
