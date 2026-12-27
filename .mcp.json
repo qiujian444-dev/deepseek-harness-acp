@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "deepseek-harness-acp": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/mcp-server.mjs"],
+      "cwd": "${ZCODE_PROJECT_DIR}",
+      "env": {
+        "DSH_HARNESS_EXE": "${user_config.harness_exe}",
+        "DSH_PROJECT_DIR": "${ZCODE_PROJECT_DIR}",
+        "DSH_PLUGIN_ROOT": "${CLAUDE_PLUGIN_ROOT}"
+      },
+      "timeoutMs": 1800000
+    }
+  }
+}

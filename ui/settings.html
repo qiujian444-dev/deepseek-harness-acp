@@ -1,0 +1,1366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepSeek Harness 设置</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --card-2: #f9fafb;
+    --border: #e3e6ea;
+    --border-strong: #cfd4dc;
+    --text: #111827;
+    --text-2: #4b5563;
+    --subtle: #7b8494;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --success-bg: #dcfce7;
+    --success-fg: #166534;
+    --warn-bg: #fef3c7;
+    --warn-fg: #92400e;
+    --error-bg: #fee2e2;
+    --error-fg: #b91c1c;
+    --badge: #eef2ff;
+    --badge-fg: #3730a3;
+    --shadow: 0 4px 18px rgba(15, 23, 42, 0.12);
+    --radius: 10px;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #18181b;
+    --card: #242428;
+    --card-2: #2c2c31;
+    --border: #3a3a42;
+    --border-strong: #4b4b55;
+    --text: #f3f4f6;
+    --text-2: #c7cbd3;
+    --subtle: #9197a3;
+    --primary: #60a5fa;
+    --primary-hover: #3b82f6;
+    --primary-soft: rgba(96, 165, 250, 0.12);
+    --success-bg: #14532d;
+    --success-fg: #bbf7d0;
+    --warn-bg: #78350f;
+    --warn-fg: #fde68a;
+    --error-bg: #7f1d1d;
+    --error-fg: #fecaca;
+    --badge: rgba(96, 165, 250, 0.16);
+    --badge-fg: #bfdbfe;
+    --shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  #app { max-width: 720px; margin: 0 auto; padding: 0 0 16px; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+  .muted { color: var(--subtle); }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px 10px; background: var(--bg);
+    position: sticky; top: 0; z-index: 30;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo {
+    width: 32px; height: 32px; border-radius: 9px; flex: none;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 11px; letter-spacing: .3px; color: #fff;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+  }
+  h1 { margin: 0; font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #versionLine { margin: 1px 0 0; color: var(--subtle); font-size: 11px; }
+  main { display: flex; flex-direction: column; gap: 10px; padding: 0 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .card h2 { margin: 0; font-size: 13.5px; font-weight: 650; }
+  .meta { color: var(--subtle); font-size: 11px; }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+  .field:first-of-type { margin-top: 0; }
+  .field > label, .subcard > label, .sublabel { font-size: 12px; color: var(--text-2); font-weight: 550; }
+  .field.row { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+  .field.row > label { flex: 1; }
+  .hint { color: var(--subtle); font-size: 11px; line-height: 1.45; margin-top: 5px; }
+  input[type="text"], input[type="number"], input[type="search"], select {
+    width: 100%; padding: 7px 9px; border: 1px solid var(--border-strong);
+    border-radius: 7px; background: var(--card); outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  select { appearance: auto; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    border: 1px solid var(--border-strong); background: var(--card); color: var(--text);
+    padding: 6px 11px; border-radius: 7px; font-size: 12px; white-space: nowrap;
+    transition: background .15s, border-color .15s, opacity .15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--card-2); border-color: var(--primary); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  html[data-theme="dark"] .btn.primary { color: #0b1220; }
+  .btn.ghost { border-color: var(--border); background: transparent; }
+  .btn.small { padding: 4px 9px; font-size: 11.5px; }
+  .banner {
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5;
+    border: 1px solid transparent; word-break: break-word;
+  }
+  .banner.info { background: var(--primary-soft); color: var(--text); border-color: rgba(37, 99, 235, 0.18); }
+  .banner.success { background: var(--success-bg); color: var(--success-fg); }
+  .banner.warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .banner.error { background: var(--error-bg); color: var(--error-fg); }
+  #globalError { margin: 0 12px 10px; }
+  #freeBanner { margin-top: 10px; }
+  .switch-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .switch-title { font-size: 12.5px; font-weight: 600; }
+  .switch-desc { color: var(--subtle); font-size: 11px; margin-top: 2px; line-height: 1.45; }
+  .switch { position: relative; display: inline-block; width: 38px; height: 22px; flex: none; margin-top: 1px; }
+  .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .slider {
+    position: absolute; inset: 0; border-radius: 999px; background: var(--border-strong);
+    transition: background .18s; cursor: pointer;
+  }
+  .slider::before {
+    content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px;
+    border-radius: 50%; background: #fff; transition: transform .18s; box-shadow: 0 1px 2px rgba(0,0,0,.25);
+  }
+  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider::before { transform: translateX(16px); }
+  .subcard {
+    margin-top: 10px; padding: 10px; border: 1px dashed var(--border-strong);
+    border-radius: 8px; background: var(--card-2);
+  }
+  .inline { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+  .inline input { flex: 1; min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+    padding: 3px 8px; border-radius: 999px; background: var(--badge); color: var(--badge-fg);
+    font-size: 11.5px; border: 1px solid transparent;
+  }
+  .chip button { border: 0; background: transparent; color: inherit; padding: 0 0 0 2px; font-size: 13px; line-height: 1; opacity: .75; }
+  .chip button:hover { opacity: 1; }
+  .chip.plain { background: var(--card-2); color: var(--text-2); border-color: var(--border); }
+  .chips-empty { color: var(--subtle); font-size: 11px; margin-top: 6px; }
+  .suggest-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; max-height: 150px; overflow: auto; }
+  .suggest-btn {
+    display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--border);
+    background: var(--card); border-radius: 6px; padding: 3px 7px; font-size: 11px;
+    max-width: 100%; text-align: left;
+  }
+  .suggest-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .suggest-btn .sid { font-weight: 600; overflow: hidden; text-overflow: ellipsis; max-width: 190px; white-space: nowrap; }
+  .suggest-btn .sprov { color: var(--subtle); font-size: 10px; }
+  .picker { position: relative; }
+  .picker-btn {
+    width: 100%; display: flex; align-items: center; gap: 7px; text-align: left;
+    border: 1px solid var(--border-strong); background: var(--card); border-radius: 7px;
+    padding: 7px 9px; min-height: 36px;
+  }
+  .picker-btn:hover { border-color: var(--primary); }
+  .picker-btn.open { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  .picker-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .picker-primary { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker-secondary { font-size: 10.5px; color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chev { color: var(--subtle); font-size: 10px; flex: none; }
+  .badge {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 600;
+    background: var(--badge); color: var(--badge-fg); white-space: nowrap;
+  }
+  .badge.free { background: var(--success-bg); color: var(--success-fg); }
+  .badge.unknown { background: var(--card-2); color: var(--subtle); font-weight: 500; }
+  .badge.paid { background: var(--badge); color: var(--badge-fg); }
+  .picker-panel {
+    position: absolute; left: 0; right: 0; top: calc(100% + 5px); z-index: 40;
+    background: var(--card); border: 1px solid var(--border-strong); border-radius: 9px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .picker-panel .search { border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 9px 10px; }
+  .picker-panel .search:focus { box-shadow: none; }
+  .model-list { max-height: 340px; overflow-y: auto; padding: 4px 0 6px; }
+  .model-group { padding: 7px 10px 2px; font-size: 10.5px; font-weight: 700; color: var(--subtle); text-transform: none; letter-spacing: .2px; display: flex; align-items: center; gap: 5px; }
+  .model-group .gcount { font-weight: 500; opacity: .8; }
+  .model-option {
+    width: 100%; display: flex; align-items: center; gap: 8px; text-align: left;
+    border: 0; background: transparent; padding: 6px 10px; border-radius: 0;
+  }
+  .model-option:hover { background: var(--card-2); }
+  .model-option.selected { background: var(--primary-soft); }
+  .model-option .m-main { flex: 1; min-width: 0; }
+  .model-option .m-id { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .model-option .m-name { font-size: 10.5px; color: var(--subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .model-empty { padding: 16px 12px; color: var(--subtle); font-size: 12px; text-align: center; }
+  .detail-line { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  details.advanced { padding: 0; }
+  details.advanced > summary {
+    list-style: none; cursor: pointer; padding: 11px 12px; font-weight: 600; font-size: 12.5px;
+    display: flex; align-items: center; justify-content: space-between; color: var(--text);
+  }
+  details.advanced > summary::-webkit-details-marker { display: none; }
+  details.advanced > summary::after { content: "▸"; color: var(--subtle); font-size: 11px; transition: transform .15s; }
+  details.advanced[open] > summary::after { transform: rotate(90deg); }
+  details.advanced > .adv-body { padding: 0 12px 12px; border-top: 1px solid var(--border); }
+  .path-status { font-size: 11px; margin-top: 4px; word-break: break-all; }
+  .path-status.ok { color: var(--success-fg); }
+  .path-status.bad { color: var(--error-fg); }
+  .footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px 0; margin-top: 4px;
+  }
+  .footer-btns { display: flex; gap: 7px; flex: none; }
+  .spinner {
+    display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border-strong);
+    border-top-color: var(--primary); border-radius: 50%; animation: spin .8s linear infinite;
+    vertical-align: -2px; margin-right: 4px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .connector-line { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .connector-line .chip { font-size: 10.5px; }
+  @media (max-width: 420px) {
+    .footer { flex-direction: column; align-items: stretch; }
+    .footer-btns { justify-content: flex-end; }
+    .topbar { padding-left: 12px; padding-right: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">DSH</div>
+      <div style="min-width:0">
+        <h1>DeepSeek Harness 设置</h1>
+        <p id="versionLine">ACP 插件</p>
+      </div>
+    </div>
+    <button id="btnRefresh" class="btn ghost" type="button" title="从 DeepSeek Harness 实时重新拉取供应商、模型和倍率">↻ 刷新模型</button>
+  </header>
+
+  <div id="globalError" class="banner error hidden"></div>
+
+  <main>
+    <section class="card">
+      <div class="card-head">
+        <h2>模型</h2>
+        <span id="catalogMeta" class="meta">未加载</span>
+      </div>
+
+      <div class="field">
+        <label>默认模型（按供应商分组）</label>
+        <div id="modelPicker" class="picker">
+          <button id="modelPickerBtn" type="button" class="picker-btn" aria-haspopup="listbox" aria-expanded="false">
+            <span class="picker-main">
+              <span id="pickerPrimary" class="picker-primary">正在加载…</span>
+              <span id="pickerSecondary" class="picker-secondary"></span>
+            </span>
+            <span id="pickerBadge" class="badge unknown">—</span>
+            <span class="chev">▾</span>
+          </button>
+          <div id="modelPanel" class="picker-panel hidden" role="listbox">
+            <input id="modelSearch" class="search" type="search" placeholder="搜索模型 ID / 名称 / 供应商…" autocomplete="off" spellcheck="false" />
+            <div id="modelList" class="model-list"></div>
+          </div>
+        </div>
+        <div id="modelCurrentHint" class="hint"></div>
+      </div>
+
+      <div class="field">
+        <label for="selEffort">默认推理强度</label>
+        <select id="selEffort"></select>
+      </div>
+      <div class="hint">模型列表、模型名称与倍率实时来自 DeepSeek Harness（包含桌面端已配置的第三方连接器）。搜索支持模型 ID、显示名或供应商名；倍率显示为 — 表示该供应商未在 DSH 中提供倍率信息。</div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>自动选择免费模型</h2>
+        <span id="autoFreeState" class="meta"></span>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <div class="switch-title">启用自动免费模型（倍率为 0）</div>
+          <div class="switch-desc">启用后，dsh_run 会自动选择当前倍率为 0 的免费模型。遇到限流或调用失败时自动切换到下一个免费模型，并在会话返回中提示；当前没有免费模型时回退默认模型并提示。</div>
+        </div>
+        <label class="switch">
+          <input id="chkAutoFree" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div id="freeBanner" class="banner hidden"></div>
+
+      <div class="subcard">
+        <label>优先候选模型（按顺序匹配）</label>
+        <div id="prefChips" class="chips"></div>
+        <div class="inline">
+          <input id="prefInput" type="text" list="freeDatalist" placeholder="输入模型 ID，如 deepseek-v4.1-flash" autocomplete="off" spellcheck="false" />
+          <button id="btnAddPref" class="btn small" type="button">添加</button>
+        </div>
+        <datalist id="freeDatalist"></datalist>
+        <div class="hint">留空则自动选择任意可用的免费模型。指定后优先匹配模型 ID 或显示名（也支持 <code>provider/model</code>）；若这些候选当前都不是免费，会改用其他免费模型并提示。</div>
+
+        <div id="freeSuggestWrap" style="margin-top:10px">
+          <div class="sublabel">当前免费模型（点击添加为优先候选）</div>
+          <div id="freeSuggest" class="suggest-list"></div>
+        </div>
+
+        <div class="field row" style="margin-top:10px">
+          <label for="selAttempts">最多尝试 / 自动切换次数</label>
+          <select id="selAttempts" style="width:86px"></select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>第三方供应商 / 连接器</h2>
+        <span id="connectorMeta" class="meta"></span>
+      </div>
+      <div class="switch-row">
+        <div>
+          <div class="switch-title">加载桌面端已配置的第三方供应商与模型</div>
+          <div class="switch-desc">运行时读取本机 DeepSeek Harness 桌面端配置（cordis.patch.yml），把 trae、workbuddy、opencode-go、qwenwork、codearts 等连接器和自定义 llm-pi-ai 供应商一起接进来。配置只在本机使用，不会上传或写入仓库。</div>
+        </div>
+        <label class="switch">
+          <input id="chkConnectors" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div id="connectorChips" class="connector-line"></div>
+      <div id="connectorWarn" class="hint"></div>
+    </section>
+
+    <details class="card advanced">
+      <summary>运行环境与高级设置</summary>
+      <div class="adv-body">
+        <div class="field">
+          <label for="inExe">DeepSeek Harness 可执行文件（留空自动检测）</label>
+          <input id="inExe" type="text" placeholder="留空自动检测，例如 %LOCALAPPDATA%\\Programs\\DeepSeek Harness\\DeepSeek Harness.exe" spellcheck="false" />
+          <div id="exeStatus" class="path-status"></div>
+        </div>
+
+        <div class="field">
+          <label for="inBin">dsh CLI 入口（可选，留空按安装目录自动推导）</label>
+          <input id="inBin" type="text" placeholder="<安装目录>\\resources\\app.asar\\dsh\\node_modules\\@deepseek-ai\\dsh\\lib\\bin.js" spellcheck="false" />
+          <div id="binStatus" class="path-status"></div>
+        </div>
+
+        <div class="field">
+          <label for="selPermission">权限 / 沙箱模式</label>
+          <select id="selPermission">
+            <option value="read-only">read-only（只读）</option>
+            <option value="workspace-write">workspace-write（工作区可写，默认）</option>
+            <option value="danger-full-access">danger-full-access（完全访问）</option>
+          </select>
+        </div>
+
+        <div class="field row">
+          <label for="chkAutoApprove">自动批准 DSH 工具权限请求</label>
+          <label class="switch">
+            <input id="chkAutoApprove" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="inExtraPatch">额外 patch 文件（可选，高级）</label>
+          <input id="inExtraPatch" type="text" placeholder="自定义 --patch overlay 的 yml 绝对路径，通常留空" spellcheck="false" />
+        </div>
+
+        <div class="field">
+          <label for="inTimeout">单次任务默认超时（毫秒）</label>
+          <input id="inTimeout" type="number" min="1000" step="1000" />
+        </div>
+
+        <div class="hint" id="settingsPathHint"></div>
+      </div>
+    </details>
+  </main>
+
+  <footer class="footer">
+    <div id="saveState" class="meta">正在读取设置…</div>
+    <div class="footer-btns">
+      <button id="btnReload" class="btn ghost" type="button">重新读取</button>
+      <button id="btnSave" class="btn primary" type="button">保存设置</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------------------------------------------------------------------
+  // MCP Apps transport (ui/initialize -> ui/notifications/initialized)
+  // ---------------------------------------------------------------------
+  var PROTOCOL_VERSION = "2026-01-26";
+  var pending = new Map();
+  var nextRpcId = 1;
+  var connected = false;
+  var connectResolve = null;
+  var connectReject = null;
+  var hostTheme = null;
+
+  function post(msg) {
+    try {
+      window.parent.postMessage(msg, "*");
+    } catch (e) {
+      console.error("postMessage failed", e);
+    }
+  }
+
+  window.addEventListener("message", function (ev) {
+    if (ev.source !== window.parent) return;
+    var msg = ev.data;
+    if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0") return;
+    if (msg.id !== undefined && msg.method === undefined) {
+      var p = pending.get(msg.id);
+      if (!p) return;
+      pending.delete(msg.id);
+      if (p.timer) clearTimeout(p.timer);
+      if (msg.error) p.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+      else p.resolve(msg.result);
+      return;
+    }
+    if (msg.id !== undefined && msg.method !== undefined) {
+      // Host -> app request; only ping is expected on this surface.
+      if (msg.method === "ping") {
+        post({ jsonrpc: "2.0", id: msg.id, result: {} });
+      } else {
+        post({
+          jsonrpc: "2.0",
+          id: msg.id,
+          error: { code: -32601, message: "Method not supported by settings UI: " + msg.method }
+        });
+      }
+      return;
+    }
+    if (msg.method === "ui/notifications/host-context-changed") {
+      if (msg.params && msg.params.theme) applyTheme(msg.params.theme);
+    }
+  });
+
+  function rpcRequest(method, params, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var id = nextRpcId++;
+      var timer = null;
+      if (timeoutMs) {
+        timer = setTimeout(function () {
+          if (pending.delete(id)) reject(new Error("请求超时：" + method));
+        }, timeoutMs);
+      }
+      pending.set(id, { resolve: resolve, reject: reject, timer: timer });
+      post({ jsonrpc: "2.0", id: id, method: method, params: params });
+    });
+  }
+
+  function connect() {
+    if (connected) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      connectResolve = resolve;
+      connectReject = reject;
+      rpcRequest(
+        "ui/initialize",
+        {
+          appInfo: { name: "deepseek-harness-acp-settings", version: "0.2.0" },
+          appCapabilities: {},
+          protocolVersion: PROTOCOL_VERSION
+        },
+        15000
+      ).then(function (res) {
+        if (res && res.hostContext && res.hostContext.theme) applyTheme(res.hostContext.theme);
+        post({ jsonrpc: "2.0", method: "ui/notifications/initialized" });
+        connected = true;
+        if (connectResolve) connectResolve(res);
+      }).catch(function (err) {
+        if (connectReject) connectReject(err);
+      });
+    });
+  }
+
+  function callTool(name, args) {
+    return rpcRequest("tools/call", { name: name, arguments: args || {} }, 300000).then(function (res) {
+      var text = "";
+      if (res && Array.isArray(res.content)) {
+        text = res.content
+          .filter(function (c) { return c && c.type === "text" && typeof c.text === "string"; })
+          .map(function (c) { return c.text; })
+          .join("\n");
+      }
+      if (res && res.isError) {
+        throw new Error(text || "工具调用失败");
+      }
+      if (!text) return {};
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        return { text: text };
+      }
+    });
+  }
+
+  function applyTheme(theme) {
+    if (theme === "dark" || theme === "light") {
+      hostTheme = theme;
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+  }
+
+  // Auto-size the MCP App iframe in the host panel.
+  var resizeScheduled = false;
+  function sendSize() {
+    if (resizeScheduled) return;
+    resizeScheduled = true;
+    requestAnimationFrame(function () {
+      resizeScheduled = false;
+      var height = Math.ceil(document.documentElement.scrollHeight);
+      var width = Math.ceil(window.innerWidth);
+      post({
+        jsonrpc: "2.0",
+        method: "ui/notifications/size-changed",
+        params: { width: width, height: height }
+      });
+    });
+  }
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(sendSize);
+    ro.observe(document.documentElement);
+    ro.observe(document.body);
+  }
+  window.addEventListener("resize", sendSize);
+
+  // ---------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------
+  var el = function (id) { return document.getElementById(id); };
+  var state = {
+    version: "0.2.0",
+    storedSettings: {},
+    draft: {},
+    info: null,
+    catalog: null,
+    catalogLoading: false,
+    catalogError: "",
+    connectors: [],
+    connectorWarnings: [],
+    dirty: false,
+    saving: false,
+    prefPickerOpen: false
+  };
+
+  function clone(obj) {
+    try { return JSON.parse(JSON.stringify(obj)); } catch (e) { return Object.assign({}, obj); }
+  }
+
+  function showGlobalError(msg) {
+    if (!msg) {
+      el("globalError").classList.add("hidden");
+      el("globalError").textContent = "";
+    } else {
+      el("globalError").textContent = "⚠ " + msg;
+      el("globalError").classList.remove("hidden");
+    }
+  }
+
+  function setSaveState(text) {
+    el("saveState").textContent = text;
+  }
+
+  function markDirty() {
+    if (!state.dirty) {
+      state.dirty = true;
+      el("saveState").textContent = "有未保存更改";
+    }
+    sendSize();
+  }
+
+  function applyThemeFromSystem() {
+    if (!hostTheme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      document.documentElement.setAttribute("data-theme", "dark");
+    }
+  }
+
+  // ---------------------------------------------------------------------
+  // Rendering helpers
+  // ---------------------------------------------------------------------
+  function badgeClass(m) {
+    if (!m) return "unknown";
+    if (m.isFree) return "free";
+    if (m.multiplier !== null && m.multiplier !== undefined) return "paid";
+    return "unknown";
+  }
+
+  function badgeText(m) {
+    if (!m) return "—";
+    return m.multiplierText || "—";
+  }
+
+  function findModel(provider, model) {
+    if (!state.catalog || !Array.isArray(state.catalog.models)) return null;
+    var exact = state.catalog.models.find(function (m) {
+      return m.provider === provider && (m.id === model || m.model === model);
+    });
+    if (exact) return exact;
+    // Fall back to matching only model ID so a saved default from another
+    // provider is still shown clearly.
+    return state.catalog.models.find(function (m) { return m.id === model || m.model === model; }) || null;
+  }
+
+  function providerNameOf(id) {
+    if (!state.catalog || !Array.isArray(state.catalog.providers)) return id;
+    var p = state.catalog.providers.find(function (x) { return x.id === id; });
+    return p ? p.name : id;
+  }
+
+  function renderVersionLine() {
+    el("versionLine").textContent = "ACP 插件 v" + state.version + " · 设置实时生效";
+  }
+
+  function populateSelect(select, options, value) {
+    select.innerHTML = "";
+    options.forEach(function (opt) {
+      var o = document.createElement("option");
+      o.value = opt.value;
+      o.textContent = opt.label;
+      select.appendChild(o);
+    });
+    if (value !== undefined && value !== null && value !== "") {
+      var exists = options.some(function (opt) { return String(opt.value) === String(value); });
+      if (!exists) {
+        var extra = document.createElement("option");
+        extra.value = String(value);
+        extra.textContent = String(value);
+        select.appendChild(extra);
+      }
+      select.value = String(value);
+    }
+  }
+
+  function renderEffortOptions() {
+    var options = [];
+    var live = state.catalog && state.catalog.reasoningEffort && state.catalog.reasoningEffort.options;
+    if (Array.isArray(live) && live.length > 0) {
+      live.forEach(function (o) { options.push({ value: o.value, label: o.name + "（" + o.value + "）" }); });
+    } else {
+      [
+        { value: "off", label: "off（关闭）" },
+        { value: "low", label: "low（低）" },
+        { value: "high", label: "high（高，默认）" },
+        { value: "max", label: "max（最大）" }
+      ].forEach(function (o) { options.push(o); });
+    }
+    populateSelect(el("selEffort"), options, state.draft.defaultReasoningEffort || "high");
+  }
+
+  function renderAttemptOptions() {
+    var options = [];
+    for (var i = 1; i <= 10; i++) options.push({ value: i, label: i + " 次" });
+    populateSelect(el("selAttempts"), options, state.draft.maxAutoSwitchAttempts || 4);
+  }
+
+  function renderPathStatus() {
+    var paths = state.info && state.info.paths ? state.info.paths : {};
+    var detected = paths.detectedExe || "";
+    var configured = state.draft.harnessExe || "";
+    var effective = configured || detected;
+    var exeEl = el("exeStatus");
+    if (effective) {
+      var exists = paths.exeExists && (!configured || configured === paths.exe);
+      if (configured && paths.exe) exists = paths.exeExists;
+      exeEl.textContent = (exists ? "✓ 使用中：" : "⚠ 路径可能不存在：") + effective +
+        (configured ? "（手动配置）" : "（自动检测）");
+      exeEl.className = "path-status " + (exists ? "ok" : "bad");
+    } else {
+      exeEl.textContent = "未检测到 DeepSeek Harness，请填写可执行文件绝对路径。";
+      exeEl.className = "path-status bad";
+    }
+    if (detected && !configured) {
+      // already displayed as auto-detected
+    } else if (detected && configured) {
+      var d = document.createElement("div");
+      d.textContent = "自动检测到的路径：" + detected;
+      d.style.color = "var(--subtle)";
+      el("exeStatus").appendChild(d);
+    }
+    var binEl = el("binStatus");
+    var binPath = paths.binPath || "";
+    var binExists = paths.binExists;
+    if (state.draft.dshBin) binExists = paths.binExists;
+    binEl.textContent = binPath ? ((binExists ? "✓ " : "⚠ ") + binPath + (paths.binIsAsar ? "（asar 内部路径）" : "")) : "留空按安装目录推导";
+    binEl.className = "path-status " + (binPath && binExists ? "ok" : (binPath ? "bad" : ""));
+    el("settingsPathHint").textContent = state.info && state.info.settingsPath
+      ? "设置保存位置（仅本机）：" + state.info.settingsPath
+      : "";
+  }
+
+  function setControlsFromDraft() {
+    var d = state.draft;
+    el("inExe").value = d.harnessExe || "";
+    el("inBin").value = d.dshBin || "";
+    el("selPermission").value = d.permissionMode || "workspace-write";
+    el("chkAutoApprove").checked = !!d.autoApprove;
+    el("inExtraPatch").value = d.extraPatch || "";
+    el("inTimeout").value = d.timeoutMs || 1800000;
+    el("chkAutoFree").checked = !!d.autoSelectFreeModel;
+    el("chkConnectors").checked = d.includeThirdPartyConnectors !== false;
+    renderEffortOptions();
+    renderAttemptOptions();
+    renderPathStatus();
+    renderPrefChips();
+    renderModelPicker();
+    renderFreeSection();
+    renderConnectors();
+    el("autoFreeState").textContent = d.autoSelectFreeModel ? "已启用" : "未启用";
+    if (!state.dirty) setSaveState("设置已加载");
+  }
+
+  // --- Model picker -----------------------------------------------------
+  function renderModelPicker() {
+    var d = state.draft;
+    var current = findModel(d.defaultProvider, d.defaultModel);
+    var primary = el("pickerPrimary");
+    var secondary = el("pickerSecondary");
+    var badge = el("pickerBadge");
+    var hint = el("modelCurrentHint");
+    if (current) {
+      primary.textContent = current.id;
+      secondary.textContent = (current.providerName || current.provider) + (current.displayName && current.displayName !== current.id ? " · " + current.displayName : "");
+      badge.textContent = badgeText(current);
+      badge.className = "badge " + badgeClass(current);
+      hint.textContent = current.isFree
+        ? "当前为免费模型（倍率 0" + (current.freeReason ? "，" + current.freeReason : "") + "）。"
+        : "供应商：" + (current.providerName || current.provider) + "（" + current.provider + "）" + (current.description ? " · " + current.description : "");
+    } else if (d.defaultProvider || d.defaultModel) {
+      primary.textContent = (d.defaultProvider || "?") + " / " + (d.defaultModel || "?");
+      secondary.textContent = state.catalogLoading ? "正在从 DeepSeek Harness 拉取模型…" : "未在当前模型列表中找到";
+      badge.textContent = "—";
+      badge.className = "badge unknown";
+      hint.textContent = state.catalogLoading
+        ? "模型列表加载中；加载完成后将显示实时倍率。"
+        : (state.catalogError ? "无法读取实时模型列表：" + state.catalogError : "该模型可能已被移除，请从下拉列表重新选择。");
+    } else {
+      primary.textContent = state.catalogLoading ? "正在加载模型…" : "请选择模型";
+      secondary.textContent = "按供应商分组，支持搜索";
+      badge.textContent = "—";
+      badge.className = "badge unknown";
+      hint.textContent = "";
+    }
+  }
+
+  function normalizeToken(s) {
+    return String(s || "").toLowerCase().replace(/[\s_\-·:：]+/g, "");
+  }
+
+  function modelMatchesSearch(m, query) {
+    var q = String(query || "").trim().toLowerCase();
+    if (!q) return true;
+    var hay = [m.id, m.model, m.displayName, m.name, m.provider, m.providerName, m.description]
+      .filter(Boolean).join(" ").toLowerCase();
+    if (hay.indexOf(q) >= 0) return true;
+    return normalizeToken(hay).indexOf(normalizeToken(q)) >= 0;
+  }
+
+  function renderModelList() {
+    var listEl = el("modelList");
+    listEl.innerHTML = "";
+    if (state.catalogLoading) {
+      var loading = document.createElement("div");
+      loading.className = "model-empty";
+      loading.innerHTML = '<span class="spinner"></span>正在从 DeepSeek Harness 实时拉取供应商、模型与倍率…';
+      listEl.appendChild(loading);
+      return;
+    }
+    if (state.catalogError) {
+      var err = document.createElement("div");
+      err.className = "model-empty";
+      err.textContent = "拉取失败：" + state.catalogError;
+      listEl.appendChild(err);
+      return;
+    }
+    if (!state.catalog || !Array.isArray(state.catalog.providers)) {
+      var empty = document.createElement("div");
+      empty.className = "model-empty";
+      empty.textContent = "尚未加载模型列表，请点击右上角「刷新模型」。";
+      listEl.appendChild(empty);
+      return;
+    }
+    var query = el("modelSearch").value || "";
+    var totalShown = 0;
+    state.catalog.providers.forEach(function (p) {
+      var models = (p.models || []).filter(function (m) { return modelMatchesSearch(m, query); });
+      if (models.length === 0) return;
+      totalShown += models.length;
+      var group = document.createElement("div");
+      group.className = "model-group";
+      group.textContent = p.name || p.id;
+      var gid = document.createElement("span");
+      gid.className = "gcount";
+      gid.textContent = "· " + p.id + " · " + models.length;
+      group.appendChild(gid);
+      listEl.appendChild(group);
+      models.forEach(function (m) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "model-option";
+        btn.setAttribute("role", "option");
+        var selected = state.draft.defaultProvider === m.provider && state.draft.defaultModel === m.id;
+        if (selected) {
+          btn.classList.add("selected");
+          btn.setAttribute("aria-selected", "true");
+        }
+        var main = document.createElement("span");
+        main.className = "m-main";
+        var idEl = document.createElement("div");
+        idEl.className = "m-id";
+        idEl.textContent = m.id + (selected ? "  ✓" : "");
+        var nameEl = document.createElement("div");
+        nameEl.className = "m-name";
+        nameEl.textContent = (m.displayName || m.name || "") + (m.description ? " · " + m.description : "");
+        main.appendChild(idEl);
+        main.appendChild(nameEl);
+        var badge = document.createElement("span");
+        badge.className = "badge " + badgeClass(m);
+        badge.textContent = badgeText(m);
+        btn.appendChild(main);
+        btn.appendChild(badge);
+        btn.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          state.draft.defaultProvider = m.provider;
+          state.draft.defaultModel = m.id;
+          // Keep reasoning effort valid if the newly selected model has constraints.
+          closeModelPanel();
+          renderModelPicker();
+          renderFreeSection();
+          markDirty();
+          sendSize();
+        });
+        listEl.appendChild(btn);
+      });
+    });
+    if (totalShown === 0) {
+      var none = document.createElement("div");
+      none.className = "model-empty";
+      none.textContent = "没有匹配「" + query + "」的模型。试试搜索模型 ID 关键词，例如 deepseek。";
+      listEl.appendChild(none);
+    }
+  }
+
+  function openModelPanel() {
+    el("modelPanel").classList.remove("hidden");
+    el("modelPickerBtn").classList.add("open");
+    el("modelPickerBtn").setAttribute("aria-expanded", "true");
+    renderModelList();
+    setTimeout(function () { try { el("modelSearch").focus(); el("modelSearch").select(); } catch (e) {} }, 0);
+  }
+
+  function closeModelPanel() {
+    el("modelPanel").classList.add("hidden");
+    el("modelPickerBtn").classList.remove("open");
+    el("modelPickerBtn").setAttribute("aria-expanded", "false");
+  }
+
+  // --- Free model section ----------------------------------------------
+  function renderPrefChips() {
+    var box = el("prefChips");
+    box.innerHTML = "";
+    var prefs = Array.isArray(state.draft.preferredFreeModels) ? state.draft.preferredFreeModels : [];
+    if (prefs.length === 0) {
+      var empty = document.createElement("span");
+      empty.className = "chips-empty";
+      empty.textContent = "未指定优先候选（将自动选择任意免费模型）";
+      box.appendChild(empty);
+      return;
+    }
+    prefs.forEach(function (pref, idx) {
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      var text = document.createElement("span");
+      text.textContent = pref;
+      var rm = document.createElement("button");
+      rm.type = "button";
+      rm.title = "移除";
+      rm.setAttribute("aria-label", "移除 " + pref);
+      rm.textContent = "×";
+      rm.addEventListener("click", function () {
+        var arr = (state.draft.preferredFreeModels || []).slice();
+        arr.splice(idx, 1);
+        state.draft.preferredFreeModels = arr;
+        renderPrefChips();
+        renderFreeSection();
+        markDirty();
+        sendSize();
+      });
+      chip.appendChild(text);
+      chip.appendChild(rm);
+      box.appendChild(chip);
+    });
+  }
+
+  function addPreferred(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return;
+    var prefs = Array.isArray(state.draft.preferredFreeModels) ? state.draft.preferredFreeModels.slice() : [];
+    var exists = prefs.some(function (p) { return p.toLowerCase() === s.toLowerCase(); });
+    if (exists) return;
+    if (prefs.length >= 64) return;
+    prefs.push(s);
+    state.draft.preferredFreeModels = prefs;
+    renderPrefChips();
+    renderFreeSection();
+    markDirty();
+    sendSize();
+  }
+
+  function addPrefFromInput() {
+    var v = el("prefInput").value;
+    // Support comma / Chinese comma / whitespace-separated multiple entries.
+    var parts = String(v || "").split(/[\n,，;；]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    parts.forEach(addPreferred);
+    el("prefInput").value = "";
+  }
+
+  function candidateMatchesClient(m, candidate) {
+    var p = String(candidate || "").trim().toLowerCase();
+    if (!p) return false;
+    if (p.indexOf("/") >= 0) {
+      if ((m.provider + "/" + m.id).toLowerCase() === p) return true;
+      if ((m.providerName + "/" + m.id).toLowerCase() === p) return true;
+    }
+    if (String(m.id).toLowerCase() === p) return true;
+    if (m.displayName && String(m.displayName).toLowerCase() === p) return true;
+    if (m.name && String(m.name).toLowerCase() === p) return true;
+    var nc = normalizeToken(p);
+    if (normalizeToken(m.id) === nc) return true;
+    if (m.displayName && normalizeToken(m.displayName) === nc) return true;
+    return false;
+  }
+
+  function renderFreeSection() {
+    var banner = el("freeBanner");
+    var catalog = state.catalog;
+    var freeModels = catalog && Array.isArray(catalog.models)
+      ? catalog.models.filter(function (m) { return m.isFree; })
+      : [];
+
+    // Free model suggestions + datalist
+    var suggestBox = el("freeSuggest");
+    var datalist = el("freeDatalist");
+    suggestBox.innerHTML = "";
+    datalist.innerHTML = "";
+    if (!state.draft.autoSelectFreeModel) {
+      el("freeSuggestWrap").style.display = "none";
+    } else {
+      el("freeSuggestWrap").style.display = "block";
+    }
+
+    // Group free models by id for concise suggestions.
+    var byId = {};
+    freeModels.forEach(function (m) {
+      var key = m.id;
+      if (!byId[key]) byId[key] = [];
+      byId[key].push(m);
+    });
+    var idKeys = Object.keys(byId);
+    if (state.catalogLoading) {
+      suggestBox.innerHTML = '<span class="muted"><span class="spinner"></span>正在获取当前免费模型…</span>';
+    } else if (state.catalogError) {
+      suggestBox.innerHTML = "";
+      var errMsg = document.createElement("span");
+      errMsg.className = "muted";
+      errMsg.textContent = "无法获取免费模型列表：" + state.catalogError;
+      suggestBox.appendChild(errMsg);
+    } else if (idKeys.length === 0) {
+      suggestBox.innerHTML = "";
+      var none = document.createElement("span");
+      none.className = "muted";
+      none.textContent = state.catalog ? "当前没有倍率为 0 的免费模型。" : "尚未加载模型列表。";
+      suggestBox.appendChild(none);
+    } else {
+      idKeys.forEach(function (id) {
+        var models = byId[id];
+        var first = models[0];
+        var candidate = models.length === 1 ? first.id : first.provider + "/" + first.id;
+        var opt = document.createElement("option");
+        opt.value = candidate;
+        opt.label = first.id + (models.length > 1 ? "（" + first.providerName + " 等 " + models.length + " 个供应商）" : "");
+        datalist.appendChild(opt);
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "suggest-btn";
+        btn.title = "添加为优先候选：" + candidate;
+        var sid = document.createElement("span");
+        sid.className = "sid";
+        sid.textContent = first.id;
+        var sprov = document.createElement("span");
+        sprov.className = "sprov";
+        sprov.textContent = models.length > 1 ? models.map(function (x) { return x.provider; }).slice(0, 2).join("/") + (models.length > 2 ? "…" : "") : first.provider;
+        btn.appendChild(sid);
+        btn.appendChild(sprov);
+        btn.addEventListener("click", function () {
+          addPreferred(candidate);
+        });
+        suggestBox.appendChild(btn);
+      });
+    }
+
+    // Status banner (reflects current draft toggle + preferences)
+    if (!state.draft.autoSelectFreeModel) {
+      banner.className = "banner info hidden";
+      banner.textContent = "";
+      return;
+    }
+    var prefs = Array.isArray(state.draft.preferredFreeModels) ? state.draft.preferredFreeModels : [];
+    var messages = [];
+    var level = "info";
+    if (state.catalogLoading) {
+      level = "info";
+      messages.push("正在从 DeepSeek Harness 实时拉取模型与倍率…");
+    } else if (state.catalogError) {
+      level = "error";
+      messages.push("无法读取实时模型列表，暂时无法判断免费模型是否可用：" + state.catalogError);
+    } else if (!state.catalog) {
+      level = "warn";
+      messages.push("模型列表尚未加载；请在右上角点击「刷新模型」后查看免费模型可用情况。");
+    } else if (freeModels.length === 0) {
+      level = "error";
+      messages.push(
+        "⚠ 当前没有可用的免费模型（倍率为 0）。" +
+        (prefs.length ? "指定的优先候选「" + prefs.join("、") + "」也不可用。" : "") +
+        "启用状态下调用会回退到默认模型，并会在会话中收到提示。"
+      );
+    } else {
+      var matched = [];
+      var missing = [];
+      prefs.forEach(function (pref) {
+        var hit = freeModels.filter(function (m) { return candidateMatchesClient(m, pref); });
+        if (hit.length) matched.push(pref);
+        else missing.push(pref);
+      });
+      if (prefs.length === 0) {
+        level = "success";
+        messages.push("当前有 " + freeModels.length + " 个免费模型可用；未指定优先候选，将自动选择列表中的第一个免费模型。");
+      } else if (missing.length === 0) {
+        level = "success";
+        messages.push("当前有 " + freeModels.length + " 个免费模型可用；优先候选 " + matched.join("、") + " 均能匹配到免费模型。");
+      } else if (matched.length > 0) {
+        level = "warn";
+        messages.push(
+          "优先候选 " + missing.join("、") + " 当前没有倍率为 0 的免费匹配；" +
+          "已匹配到的免费候选：" + matched.join("、") + "。其余步骤会继续使用它们。"
+        );
+      } else {
+        level = "warn";
+        var preview = freeModels.slice(0, 4).map(function (m) { return m.provider + "/" + m.id + "（" + m.multiplierText + "）"; }).join("、");
+        messages.push(
+          "指定的优先候选 " + missing.join("、") + " 当前都不是免费模型（倍率不为 0）。" +
+          "将改用其他免费模型：" + preview + (freeModels.length > 4 ? " 等" : "") + "，共 " + freeModels.length + " 个免费模型。"
+        );
+      }
+    }
+    banner.className = "banner " + level;
+    banner.textContent = messages.join(" ");
+  }
+
+  function renderConnectors() {
+    var box = el("connectorChips");
+    box.innerHTML = "";
+    var list = state.connectors || [];
+    var warnText = (state.connectorWarnings || []).join("；");
+    if (list.length === 0) {
+      var none = document.createElement("span");
+      none.className = "muted";
+      none.textContent = state.draft.includeThirdPartyConnectors === false
+        ? "未加载第三方连接器（已关闭）"
+        : "未发现可加载的第三方连接器（仅使用内置供应商）";
+      box.appendChild(none);
+    } else {
+      list.forEach(function (c) {
+        var chip = document.createElement("span");
+        chip.className = "chip plain";
+        chip.textContent = c.id + (c.version ? " v" + c.version : "");
+        chip.title = c.moduleName || c.id;
+        box.appendChild(chip);
+      });
+    }
+    el("connectorMeta").textContent = list.length ? list.length + " 个" : "";
+    el("connectorWarn").textContent = warnText ? "提示：" + warnText : "";
+  }
+
+  function renderCatalogMeta() {
+    var meta = el("catalogMeta");
+    if (state.catalogLoading) {
+      meta.innerHTML = '<span class="spinner"></span>实时拉取中…';
+      return;
+    }
+    if (state.catalogError) {
+      meta.textContent = "拉取失败";
+      return;
+    }
+    if (!state.catalog) {
+      meta.textContent = "未加载";
+      return;
+    }
+    var t = state.catalog.fetchedAt ? new Date(state.catalog.fetchedAt) : new Date();
+    var timeStr = isNaN(t.getTime()) ? "" : t.toLocaleTimeString();
+    var pcount = Array.isArray(state.catalog.providers) ? state.catalog.providers.length : 0;
+    var mcount = Array.isArray(state.catalog.models) ? state.catalog.models.length : 0;
+    var fcount = Array.isArray(state.catalog.freeModels) ? state.catalog.freeModels.length : 0;
+    meta.textContent = "更新于 " + timeStr + " · " + pcount + " 个供应商 · " + mcount + " 个模型 · " + fcount + " 个免费模型";
+  }
+
+  function renderAll() {
+    renderVersionLine();
+    setControlsFromDraft();
+    renderCatalogMeta();
+    renderFreeSection();
+    renderModelList();
+    sendSize();
+  }
+
+  // ---------------------------------------------------------------------
+  // Load / save actions
+  // ---------------------------------------------------------------------
+  function loadSettings() {
+    return callTool("dsh_settings_get", {}).then(function (info) {
+      state.info = info;
+      state.version = info.version || state.version;
+      state.storedSettings = clone(info.settings || {});
+      state.draft = clone(info.settings || {});
+      state.connectors = Array.isArray(info.connectors) ? info.connectors : [];
+      state.connectorWarnings = Array.isArray(info.connectorWarnings) ? info.connectorWarnings : [];
+      state.dirty = false;
+      renderAll();
+      if (info.settingsPath) {
+        el("settingsPathHint").textContent = "设置保存位置（仅本机）：" + info.settingsPath;
+      }
+      setSaveState("设置已加载");
+    });
+  }
+
+  function loadModels(refresh) {
+    if (state.catalogLoading) return Promise.resolve();
+    state.catalogLoading = true;
+    state.catalogError = "";
+    renderCatalogMeta();
+    renderModelList();
+    renderFreeSection();
+    renderModelPicker();
+    el("btnRefresh").disabled = true;
+    return callTool("dsh_models", {}).then(function (res) {
+      state.catalog = res;
+      state.catalogLoading = false;
+      if (Array.isArray(res.connectors)) state.connectors = res.connectors;
+      if (Array.isArray(res.connectorWarnings)) state.connectorWarnings = res.connectorWarnings;
+      if (res.version) {
+        state.version = res.version;
+        renderVersionLine();
+      }
+      // If saved default no longer exists in the catalog, keep it visible and
+      // let the user pick a replacement; do not silently overwrite.
+      renderAll();
+      setSaveState(state.dirty ? "有未保存更改" : "设置已加载 · 模型列表已实时刷新");
+    }).catch(function (err) {
+      state.catalogLoading = false;
+      state.catalogError = err && err.message ? err.message : String(err);
+      renderCatalogMeta();
+      renderModelList();
+      renderFreeSection();
+      renderModelPicker();
+      showGlobalError("实时拉取模型列表失败：" + state.catalogError);
+    }).finally(function () {
+      el("btnRefresh").disabled = false;
+      sendSize();
+    });
+  }
+
+  function save() {
+    if (state.saving) return;
+    addPrefFromInput();
+    // Coerce numeric fields & trim strings.
+    var d = state.draft;
+    d.defaultProvider = String(d.defaultProvider || "").trim();
+    d.defaultModel = String(d.defaultModel || "").trim();
+    d.defaultReasoningEffort = String(d.defaultReasoningEffort || "high");
+    d.permissionMode = String(d.permissionMode || "workspace-write");
+    d.harnessExe = String(d.harnessExe || "").trim();
+    d.dshBin = String(d.dshBin || "").trim();
+    d.extraPatch = String(d.extraPatch || "").trim();
+    d.timeoutMs = Number(d.timeoutMs) || 1800000;
+    d.autoApprove = !!d.autoApprove;
+    d.includeThirdPartyConnectors = !!d.includeThirdPartyConnectors;
+    d.autoSelectFreeModel = !!d.autoSelectFreeModel;
+    d.preferredFreeModels = Array.isArray(d.preferredFreeModels) ? d.preferredFreeModels : [];
+    d.maxAutoSwitchAttempts = Number(d.maxAutoSwitchAttempts) || 4;
+
+    state.saving = true;
+    el("btnSave").disabled = true;
+    setSaveState("正在保存…");
+    callTool("dsh_settings_save", { settings: d }).then(function (res) {
+      state.storedSettings = clone(res.settings || d);
+      state.draft = clone(res.settings || d);
+      state.dirty = false;
+      state.saving = false;
+      el("btnSave").disabled = false;
+      showGlobalError("");
+      renderAll();
+      setSaveState((res.clientReset ? "已保存（运行环境变更，下次调用重启 ACP）" : "已保存，下一次调用生效") + " · " + new Date().toLocaleTimeString());
+      // Refresh path detection / connector list without overwriting unsaved draft.
+      return callTool("dsh_settings_get", {}).then(function (info) {
+        state.info = info;
+        state.connectors = Array.isArray(info.connectors) ? info.connectors : state.connectors;
+        state.connectorWarnings = Array.isArray(info.connectorWarnings) ? info.connectorWarnings : state.connectorWarnings;
+        renderPathStatus();
+        renderConnectors();
+      }).catch(function () {});
+    }).catch(function (err) {
+      state.saving = false;
+      el("btnSave").disabled = false;
+      setSaveState("保存失败");
+      showGlobalError("保存设置失败：" + (err && err.message ? err.message : String(err)));
+    });
+  }
+
+  function reloadAll() {
+    state.dirty = false;
+    setSaveState("正在重新读取…");
+    showGlobalError("");
+    Promise.resolve().then(function () {
+      return loadSettings();
+    }).then(function () {
+      return loadModels(true);
+    }).catch(function (err) {
+      showGlobalError("读取失败：" + (err && err.message ? err.message : String(err)));
+      setSaveState("读取失败");
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // Event bindings
+  // ---------------------------------------------------------------------
+  function bindEvents() {
+    el("btnRefresh").addEventListener("click", function () {
+      showGlobalError("");
+      loadModels(true);
+    });
+    el("btnReload").addEventListener("click", function () { reloadAll(); });
+    el("btnSave").addEventListener("click", function () { save(); });
+
+    el("modelPickerBtn").addEventListener("click", function (ev) {
+      ev.preventDefault();
+      if (el("modelPanel").classList.contains("hidden")) openModelPanel();
+      else closeModelPanel();
+    });
+    el("modelSearch").addEventListener("input", function () { renderModelList(); });
+    el("modelSearch").addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        closeModelPanel();
+      } else if (ev.key === "Enter") {
+        ev.preventDefault();
+        var first = el("modelList").querySelector(".model-option");
+        if (first) first.click();
+      }
+    });
+    document.addEventListener("click", function (ev) {
+      var picker = el("modelPicker");
+      if (!picker.contains(ev.target)) closeModelPanel();
+    });
+
+    el("selEffort").addEventListener("change", function () {
+      state.draft.defaultReasoningEffort = el("selEffort").value;
+      markDirty();
+    });
+    el("selAttempts").addEventListener("change", function () {
+      state.draft.maxAutoSwitchAttempts = Number(el("selAttempts").value) || 4;
+      markDirty();
+    });
+    el("selPermission").addEventListener("change", function () {
+      state.draft.permissionMode = el("selPermission").value;
+      markDirty();
+    });
+    el("chkAutoFree").addEventListener("change", function () {
+      state.draft.autoSelectFreeModel = el("chkAutoFree").checked;
+      el("autoFreeState").textContent = state.draft.autoSelectFreeModel ? "已启用" : "未启用";
+      renderFreeSection();
+      markDirty();
+      sendSize();
+    });
+    el("chkConnectors").addEventListener("change", function () {
+      state.draft.includeThirdPartyConnectors = el("chkConnectors").checked;
+      renderConnectors();
+      markDirty();
+    });
+    el("chkAutoApprove").addEventListener("change", function () {
+      state.draft.autoApprove = el("chkAutoApprove").checked;
+      markDirty();
+    });
+    ["inExe", "inBin", "inExtraPatch"].forEach(function (id) {
+      el(id).addEventListener("input", function () {
+        if (id === "inExe") state.draft.harnessExe = el(id).value;
+        else if (id === "inBin") state.draft.dshBin = el(id).value;
+        else state.draft.extraPatch = el(id).value;
+        renderPathStatus();
+        markDirty();
+      });
+    });
+    el("inTimeout").addEventListener("input", function () {
+      var n = Number(el("inTimeout").value);
+      state.draft.timeoutMs = Number.isFinite(n) && n > 0 ? n : 1800000;
+      markDirty();
+    });
+    el("btnAddPref").addEventListener("click", function () {
+      addPrefFromInput();
+      sendSize();
+    });
+    el("prefInput").addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        addPrefFromInput();
+        sendSize();
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------
+  // Boot
+  // ---------------------------------------------------------------------
+  applyThemeFromSystem();
+  bindEvents();
+  setSizeReady();
+  function setSizeReady() { sendSize(); }
+
+  connect().then(function () {
+    return loadSettings();
+  }).then(function () {
+    return loadModels(false);
+  }).catch(function (err) {
+    var msg = err && err.message ? err.message : String(err);
+    showGlobalError("无法连接插件后端：" + msg + "（该设置面板需在 ZCode 插件 UI 面板中打开）");
+    setSaveState("连接失败");
+    state.catalogLoading = false;
+    renderCatalogMeta();
+    renderModelList();
+    renderFreeSection();
+    renderModelPicker();
+  });
+})();
+</script>
+</body>
+</html>

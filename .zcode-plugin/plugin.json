@@ -1,0 +1,33 @@
+{
+  "name": "deepseek-harness-acp",
+  "version": "0.2.0",
+  "description": "Dispatch DeepSeek Harness (DSH) agents over ACP from ZCode: persistent sessions, live provider/model catalog with multipliers, third-party connectors, auto-select free models with fallback, and a visual settings panel.",
+  "author": {
+    "name": "qiujian444-dev"
+  },
+  "homepage": "https://github.com/qiujian444-dev/deepseek-harness-acp",
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json",
+  "ui": {
+    "surfaces": [
+      {
+        "id": "settings",
+        "title": {
+          "zh-CN": "DeepSeek Harness 设置",
+          "en": "DeepSeek Harness Settings"
+        },
+        "server": "deepseek-harness-acp",
+        "resourceUri": "ui://deepseek-harness-acp/settings",
+        "availability": "session"
+      }
+    ]
+  },
+  "userConfig": {
+    "harness_exe": {
+      "type": "string",
+      "title": "DeepSeek Harness 可执行文件（可选）",
+      "description": "DeepSeek Harness.exe 的绝对路径；留空会自动检测常见安装位置。更完整的设置（模型下拉、实时倍率、第三方连接器、自动免费模型）请在会话侧边栏的「DeepSeek Harness 设置」面板中完成。",
+      "default": ""
+    }
+  }
+}

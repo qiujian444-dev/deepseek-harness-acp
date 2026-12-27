@@ -1,0 +1,19 @@
+{
+  "name": "deepseek-harness-acp-market",
+  "plugins": [
+    {
+      "name": "deepseek-harness-acp",
+      "source": "./",
+      "version": "0.2.0",
+      "description": "Dispatch DeepSeek Harness (DSH) agents over ACP: live model catalog with multipliers, third-party connectors, auto-select free models with fallback, and a visual settings panel.",
+      "displayName": "DeepSeek Harness (ACP)",
+      "displayName_i18n": {
+        "zh-CN": "DeepSeek Harness 调度"
+      },
+      "description_i18n": {
+        "zh-CN": "通过 ACP 调度本机 DeepSeek Harness：实时模型/倍率下拉、第三方连接器、自动免费模型与可视化设置面板"
+      },
+      "category": "developer-tools"
+    }
+  ]
+}
