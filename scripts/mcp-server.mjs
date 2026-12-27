@@ -37,7 +37,7 @@ import {
   modelSummary,
 } from './model-catalog.mjs';
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 const SERVER_NAME = 'deepseek-harness-acp';
 const UI_URI = 'ui://deepseek-harness-acp/settings';
 const PLUGIN_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -220,6 +220,34 @@ function resolveCatalogModel(catalog, provider, model) {
 }
 
 /**
+ * Choose a sensible fallback when a saved default model is no longer present
+ * in the live catalog (for example, third-party connectors were disabled or a
+ * connector/model was removed). Prefer the same provider, then DeepSeek's
+ * built-in models, then anything available.
+ */
+function pickFallbackCatalogModel(catalog, wanted) {
+  if (wanted.provider) {
+    const sameProvider = catalog.models.filter((m) => m.provider === wanted.provider);
+    if (sameProvider.length > 0) return sameProvider[0];
+  }
+  const preferred = [
+    ['deepseek-official', 'deepseek-flash'],
+    ['deepseek-official', 'deepseek-v4-pro'],
+    ['deepseek-official', 'deepseek-v4-flash'],
+  ];
+  for (const [provider, model] of preferred) {
+    const hit = catalog.models.find((m) => m.provider === provider && m.model === model);
+    if (hit) return hit;
+  }
+  return (
+    catalog.models.find((m) => m.provider === 'deepseek-official') ||
+    catalog.models.find((m) => m.provider === 'deepseek-account') ||
+    catalog.models[0] ||
+    null
+  );
+}
+
+/**
  * Apply a model + reasoning effort selection to a session.
  * `wanted` keys may be undefined to leave that aspect untouched.
  */
@@ -232,7 +260,17 @@ async function applyModelSelection(sessionId, configOptions, wanted, options = {
 
   if (needModel) {
     const catalog = normalizeCatalog(opts, { paths: runtime.paths });
-    const choice = resolveCatalogModel(catalog, wanted.provider, wanted.model);
+    let choice;
+    try {
+      choice = resolveCatalogModel(catalog, wanted.provider, wanted.model);
+    } catch (err) {
+      if (!options.fallbackOnMissing) throw err;
+      choice = pickFallbackCatalogModel(catalog, wanted);
+      if (!choice) throw err;
+      warnings.push(
+        `设置中的默认模型 ${wanted.provider ? wanted.provider + '/' : ''}${wanted.model ?? '(未指定)'} 当前不可用，已自动改用 ${choice.provider}/${choice.model}。`
+      );
+    }
     const modelOpt = (opts || []).find((o) => o.id === 'model');
     const current = parseModelValue(modelOpt?.currentValue);
     const already =
@@ -483,9 +521,10 @@ async function toolDshRun(args) {
     warnings: [],
   };
 
-  const runPrompt = async (selectionWanted, allowEffortFallback) => {
+  const runPrompt = async (selectionWanted, allowEffortFallback, fallbackOnMissing) => {
     const applied = await applyModelSelection(sessionId, configOptions, selectionWanted, {
       allowEffortFallback,
+      fallbackOnMissing,
     });
     configOptions = applied.configOptions;
     sessionInfo.set(sessionId, { ...(sessionInfo.get(sessionId) || {}), cwd, configOptions });
@@ -498,7 +537,7 @@ async function toolDshRun(args) {
     if (settings.autoSelectFreeModel && hasExplicitModel) {
       warnings.push('已启用自动选择免费模型，但本次显式指定了 provider/model，按显式指定的模型调用。');
     }
-    const summary = await runPrompt(baseWanted, false);
+    const summary = await runPrompt(baseWanted, false, created && !hasExplicitModel);
     if (settings.autoSelectFreeModel) {
       const catalog0 = normalizeCatalog(configOptions, { paths: runtime.paths });
       const plan = planAutoFree(catalog0, settings);
@@ -527,7 +566,7 @@ async function toolDshRun(args) {
 
   if (plan.availableFreeCount === 0 || !plan.selected) {
     // No free model available: warn and fall back to the default model.
-    const summary = await runPrompt(baseWanted, true);
+    const summary = await runPrompt(baseWanted, true, created && !hasExplicitModel);
     autoFreeInfo.active = false;
     autoFreeInfo.warnings = warnings.slice();
     return textResult({

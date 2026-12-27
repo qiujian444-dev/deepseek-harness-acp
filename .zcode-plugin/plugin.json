@@ -1,6 +1,6 @@
 {
   "name": "deepseek-harness-acp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Dispatch DeepSeek Harness (DSH) agents over ACP from ZCode: persistent sessions, live provider/model catalog with multipliers, third-party connectors, auto-select free models with fallback, and a visual settings panel.",
   "author": {
     "name": "qiujian444-dev"

@@ -29,6 +29,7 @@ ZCode 插件：把本机安装的 **DeepSeek Harness（DSH）** 通过 **ACP（A
 - 自动免费模型：开启 `autoSelectFreeModel` 并添加候选 `deepseek-v4.1-flash` 后，自动选中 `workbuddy-global/deepseek-v4.1-flash`（倍率 0）并成功完成 `dsh_run`；
 - 自动切换：当优先候选指向失效的免费模型（返回 403）时，自动切换到下一个免费模型 `workbuddy/hy4.1-flash` 并成功完成，`warnings` 与 `autoFree.switched` 记录切换原因；
 - 无免费模型场景：关闭第三方连接器仅保留内置供应商时，`availableFreeCount=0`，`dsh_run` 回退默认模型并在 `warnings` 中提示；
+- 默认模型不可用回退：当默认模型是第三方连接器模型（如 `workbuddy-global/deepseek-v4.1-flash`）但第三方连接器已关闭时，自动改用内置 DeepSeek 模型并返回 `warnings`，不会直接报错；
 - 多轮会话续接、设置读写（`dsh_settings_get` / `dsh_settings_save`）与自动连接的第三方连接器列表均正常。
 
 ## 环境要求
@@ -103,7 +104,8 @@ dsh_models({})
 - `dsh_run` **未显式指定** `provider` / `model` 时，会自动从实时模型目录中选择当前倍率为 `0` 的免费模型；
 - **优先候选模型**：面板中的候选列表按顺序匹配。比如添加 `deepseek-v4.1-flash` 后，会优先在所有供应商中寻找模型 ID 或显示名匹配、且当前倍率为 `0` 的免费模型（例如跨供应商匹配到 `workbuddy-global / deepseek-v4.1-flash`）；支持 `provider/model` 精确写法。
   - 若指定的候选当前都不是免费（倍率不为 0），但存在其他免费模型，则改用其他免费模型并给出警告；
-  - 若当前一个倍率为 0 的免费模型都没有，则回退到设置中的默认模型，并在设置面板与会话返回中提示。
+  - 若当前一个倍率为 0 的免费模型都没有，则回退到设置中的默认模型，并在设置面板与会话返回中提示；
+  - 若回退时默认模型在当前模型列表中也不存在（例如关闭第三方连接器、连接器或模型被移除），会自动改用内置 DeepSeek 模型或当前第一个可用模型，并在 `warnings` 中提示。
 - **自动切换**：选中的免费模型如果被限流（429 / quota / usage limit 等）、鉴权失败或调用失败，会自动切换到下一个候选免费模型重试；返回结果的 `warnings`、`autoFree.switched` 会记录被切换的模型和原因；最多尝试次数由「最多尝试 / 自动切换次数」控制（1–10，默认 4）。
 - 打开自动免费模型的同时如果在 `dsh_run` 中显式指定了 `provider` 或 `model`，则本次按显式指定调用，并在 `warnings` 中提示。
 - `dsh_models` 的返回中始终包含 `autoFree` 计划（当前设置下会选谁、有哪些警告），方便主 Agent 在执行前预检。

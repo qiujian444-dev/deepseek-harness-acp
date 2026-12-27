@@ -4,7 +4,7 @@
     {
       "name": "deepseek-harness-acp",
       "source": "./",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "description": "Dispatch DeepSeek Harness (DSH) agents over ACP: live model catalog with multipliers, third-party connectors, auto-select free models with fallback, and a visual settings panel.",
       "displayName": "DeepSeek Harness (ACP)",
       "displayName_i18n": {
