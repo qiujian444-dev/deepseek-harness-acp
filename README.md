@@ -19,6 +19,18 @@ ZCode 插件：把本机安装的 **DeepSeek Harness（DSH）** 通过 **ACP（A
 | 可用性提示 | 当前没有免费模型、优先候选当前都不免费、或发生自动切换时，设置面板与会话返回的 `warnings` / `autoFree` 都会给出明确提示 |
 | 多会话并存 / 权限自动应答 / 取消 | 保留原有 ACP 能力 |
 
+## 已验证情况（2026-12-28）
+
+以下为开发与联调中的实测结果（2026-12 版 ZCode 桌面端 + DeepSeek Harness 内置 `dsh` 0.4.0-rc.1）：
+
+- MCP 握手、`tools/list`、`resources/list`、`resources/read`（设置面板 UI 资源）均正常；
+- `dsh_models` 实时返回 13 个供应商分组、345 个模型、17 个免费模型（首次拉取约 5.8 秒）；
+- 倍率解析示例：`trae/deepseek-v4.1-flash` = `x0.06`；`workbuddy-global/deepseek-v4.1-flash` = `免费`；`qwenwork/deepseek-flash` = `x0.10`；`dsh-opencode-go/deepseek-v4.1-flash` = `x0.28`（按缓存与时段规则计算）；未暴露倍率的模型显示 `—`；
+- 自动免费模型：开启 `autoSelectFreeModel` 并添加候选 `deepseek-v4.1-flash` 后，自动选中 `workbuddy-global/deepseek-v4.1-flash`（倍率 0）并成功完成 `dsh_run`；
+- 自动切换：当优先候选指向失效的免费模型（返回 403）时，自动切换到下一个免费模型 `workbuddy/hy4.1-flash` 并成功完成，`warnings` 与 `autoFree.switched` 记录切换原因；
+- 无免费模型场景：关闭第三方连接器仅保留内置供应商时，`availableFreeCount=0`，`dsh_run` 回退默认模型并在 `warnings` 中提示；
+- 多轮会话续接、设置读写（`dsh_settings_get` / `dsh_settings_save`）与自动连接的第三方连接器列表均正常。
+
 ## 环境要求
 
 1. **ZCode 桌面端**（支持插件与 MCP Apps UI Surface 的版本；本插件在 2026-12 版 ZCode 上开发验证）。
@@ -37,7 +49,7 @@ ZCode 插件：把本机安装的 **DeepSeek Harness（DSH）** 通过 **ACP（A
    - `https://github.com/qiujian444-dev/deepseek-harness-acp`
    - 或 `qiujian444-dev/deepseek-harness-acp`
 4. 在 **个人 / Personal** 中找到市场 `deepseek-harness-acp-market`，打开 **DeepSeek Harness (ACP)**（中文名「DeepSeek Harness 调度」）并点击 **安装**。
-5. 安装后可在 **设置 → 插件管理 → 已安装** 中确认已启用。
+5. 安装后可在 **设置 → 插件管理 → 已安装** 中确认已启用；从 GitHub 市场安装的插件 ID 为 `deepseek-harness-acp@deepseek-harness-acp-market`，安装缓存位于 `~/.zcode/cli/plugins/cache/deepseek-harness-acp-market/deepseek-harness-acp/<版本>/`。
 
 ### 方式二：本地目录安装（开发 / 离线）
 
@@ -49,13 +61,13 @@ git clone https://github.com/qiujian444-dev/deepseek-harness-acp.git
 
 然后在 ZCode **插件市场 → 添加 → 添加插件市场** 中选择该目录即可。
 
-> **关于插件自带的配置表单**：ZCode 原生插件配置表单只支持文本/数字/开关，无法渲染下拉框。因此本插件只保留了一个可选的「DeepSeek Harness 可执行文件」路径字段；**完整的可视化设置面板在会话的侧边栏「插件 UI」启动器中打开**（标题为「DeepSeek Harness 设置」）。设置会保存到本机 `~/.deepseek-harness-acp/settings.json`，保存后下一次调用生效。
+> **关于插件自带的配置表单**：ZCode 原生插件配置表单只支持文本/数字/开关，无法渲染下拉框。因此本插件只保留了一个可选的「DeepSeek Harness 可执行文件」路径字段；**完整的可视化设置面板在会话的侧边栏面板启动器中打开**（点击「查看所有插件」找到「DeepSeek Harness 设置」，由插件 manifest 的 `ui.surfaces` 声明）。设置会保存到本机 `~/.deepseek-harness-acp/settings.json`，保存后下一次调用生效。
 
 ## 使用
 
 ### 1. 打开设置面板
 
-安装并启用插件后，**新建一个会话**。在会话的侧边栏 / 侧栏启动器（插件 UI 区域）中选择 **DeepSeek Harness 设置**（由插件 manifest 的 `ui.surfaces` 声明）。面板内可以：
+安装并启用插件后，**新建一个会话**。在会话的侧边栏面板启动器中点击「查看所有插件」，选择 **DeepSeek Harness 设置**（由插件 manifest 的 `ui.surfaces` 声明；如果面板启动器已展示插件 UI 列表，也可直接选择）。面板内可以：
 
 - 查看从 DSH 实时拉取的模型列表（按供应商分组，显示名称/ID 和当前倍率）；
 - 搜索模型 ID 关键词筛选；

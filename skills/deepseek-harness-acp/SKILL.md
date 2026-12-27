@@ -40,7 +40,7 @@ description: 通过 ACP 调度本机 DeepSeek Harness（DSH）干活：用 dsh_r
 5. **推理强度**：`reasoningEffort: "off" | "low" | "high" | "max"`。
 6. **工作目录**：`cwd` 传绝对路径；不传默认是「插件启动时的 ZCode 项目目录」。
 7. **超时**：`timeoutMs` 控制等待；默认取设置（30 分钟）。超时会向 DSH 发 `session/cancel`。
-8. **设置面板**：可视化设置由会话侧边栏插件 UI「DeepSeek Harness 设置」提供；主 Agent 也可通过 `dsh_settings_get` 读取、`dsh_settings_save` 修改（例如用户要求切换默认模型或开启自动免费模型时）。第三方连接器（trae / workbuddy / opencode-go / qwenwork 等）由插件从本机 DSH 桌面端配置自动加载，`dsh_models` 会显示 `connectors` 与 `connectorWarnings`。
+8. **设置面板**：可视化设置由会话侧边栏面板启动器中的插件 UI「DeepSeek Harness 设置」提供（面板启动器里可点「查看所有插件」找到）；主 Agent 也可通过 `dsh_settings_get` 读取、`dsh_settings_save` 修改（例如用户要求切换默认模型或开启自动免费模型时）。第三方连接器（trae / workbuddy / opencode-go / qwenwork 等）由插件从本机 DSH 桌面端配置自动加载，`dsh_models` 会显示 `connectors` 与 `connectorWarnings`。
 
 ## 典型流程
 
